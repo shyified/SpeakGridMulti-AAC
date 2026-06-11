@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="SpeakGrid" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>SpeakGrid AAC</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <h1>SpeakGrid AAC</h1>
+      <p>Custom icon buttons that speak aloud</p>
+    </div>
+    <div class="header-actions">
+      <button id="profileButton" class="secondary-btn" type="button">Profiles</button>
+      <button id="editToggle" class="primary-btn" type="button" aria-pressed="false">Edit board</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="profile-status" aria-label="Current profile">
+      <strong>Profile:</strong> <span id="currentProfileName">Default</span>
+    </section>
+
+    <section id="boardSettings" class="toolbar" aria-label="Board controls" hidden>
+      <label>
+        Columns
+        <select id="columnsSelect"></select>
+      </label>
+      <label>
+        Rows
+        <select id="rowsSelect"></select>
+      </label>
+      <label>
+        Selection
+        <select id="selectionMode">
+          <option value="touch">Speak on first touch</option>
+          <option value="release">Speak on release</option>
+        </select>
+      </label>
+      <label>
+        Voice speed
+        <input id="rateInput" type="range" min="0.6" max="1.2" step="0.05" value="0.9" />
+      </label>
+      <button id="resetBoard" class="secondary-btn" type="button">Reset sample board</button>
+    </section>
+
+    <section class="sentence-bar" aria-label="Message bar">
+      <div id="messageText" class="message-text" aria-live="polite"></div>
+      <button id="speakMessage" class="secondary-btn" type="button">Speak message</button>
+      <button id="clearMessage" class="secondary-btn" type="button">Clear</button>
+    </section>
+
+    <section id="grid" class="grid" aria-label="Communication buttons"></section>
+  </main>
+
+  <dialog id="editorDialog" aria-labelledby="editorTitle">
+    <form method="dialog" class="editor-form">
+      <div class="dialog-header">
+        <h2 id="editorTitle">Edit button</h2>
+        <button id="closeEditor" class="icon-btn" type="button" aria-label="Close editor">×</button>
+      </div>
+
+      <input type="hidden" id="editingIndex" />
+
+      <label>
+        Display label
+        <input id="labelInput" type="text" placeholder="Example: Drink" />
+      </label>
+
+      <label>
+        Spoken text
+        <textarea id="spokenInput" rows="3" placeholder="Example: I want a drink"></textarea>
+      </label>
+
+      <fieldset>
+        <legend>Button image</legend>
+        <div class="image-preview-wrap">
+          <div id="imagePreview" class="image-preview" aria-hidden="true"></div>
+          <button id="clearImage" class="secondary-btn" type="button">Clear image</button>
+        </div>
+
+        <label>
+          Symbol / emoji
+          <input id="symbolInput" type="text" maxlength="4" placeholder="Example: 💧" />
+        </label>
+
+        <div class="symbol-library" aria-label="Symbol choices">
+          <button type="button">😊</button><button type="button">👍</button><button type="button">👎</button><button type="button">💧</button>
+          <button type="button">🍎</button><button type="button">🍽️</button><button type="button">🚽</button><button type="button">🏠</button>
+          <button type="button">🚗</button><button type="button">🛏️</button><button type="button">🧸</button><button type="button">📚</button>
+          <button type="button">❤️</button><button type="button">😢</button><button type="button">😡</button><button type="button">🤒</button>
+        </div>
+
+        <label>
+          Upload photo from device
+          <input id="fileInput" type="file" accept="image/*" />
+        </label>
+
+        <label>
+          Image URL from internet
+          <input id="urlInput" type="url" placeholder="https://example.com/image.png" />
+        </label>
+        <p class="hint">For internet icons, paste a direct image URL. Some sites block image embedding; uploaded photos are most reliable.</p>
+      </fieldset>
+
+      <label>
+        Background color
+        <input id="colorInput" type="color" value="#f4f6ff" />
+      </label>
+
+      <menu class="dialog-actions">
+        <button id="deleteButton" class="danger-btn" type="button">Clear button</button>
+        <button id="cancelEditor" class="secondary-btn" type="button">Cancel</button>
+        <button id="saveButton" class="primary-btn" type="button">Save</button>
+      </menu>
+    </form>
+  </dialog>
+
+
+  <dialog id="profileDialog" aria-labelledby="profileTitle">
+    <form method="dialog" class="editor-form">
+      <div class="dialog-header">
+        <h2 id="profileTitle">Profiles</h2>
+        <button id="closeProfiles" class="icon-btn" type="button" aria-label="Close profiles">×</button>
+      </div>
+
+      <section class="profile-panel" aria-label="Create profile">
+        <h3>Create new profile</h3>
+        <label>
+          Profile name
+          <input id="newProfileName" type="text" placeholder="Example: Sam" autocomplete="off" />
+        </label>
+        <label>
+          Optional 6-digit passcode
+          <input id="newProfilePasscode" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Leave blank for no lock" autocomplete="new-password" />
+        </label>
+        <button id="createProfile" class="primary-btn" type="button">Create profile</button>
+      </section>
+
+      <section class="profile-panel" aria-label="Profile list">
+        <h3>Switch profile</h3>
+        <div id="profileList" class="profile-list"></div>
+      </section>
+
+      <section class="profile-panel" aria-label="Current profile security">
+        <h3>Current profile options</h3>
+        <label>
+          Set or change 6-digit passcode
+          <input id="currentProfilePasscode" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="6 digits, or leave blank to remove" autocomplete="new-password" />
+        </label>
+        <div class="profile-actions">
+          <button id="savePasscode" class="secondary-btn" type="button">Save passcode</button>
+          <button id="duplicateProfile" class="secondary-btn" type="button">Duplicate current profile</button>
+          <button id="deleteProfile" class="danger-btn" type="button">Delete current profile</button>
+        </div>
+        <p class="hint">Passcodes are stored locally on this device/browser. They prevent casual profile switching, but they are not medical-grade or cloud account security.</p>
+      </section>
+    </form>
+  </dialog>
+
+  <dialog id="unlockDialog" aria-labelledby="unlockTitle">
+    <form method="dialog" class="editor-form small-dialog">
+      <div class="dialog-header">
+        <h2 id="unlockTitle">Unlock profile</h2>
+        <button id="cancelUnlock" class="icon-btn" type="button" aria-label="Cancel unlock">×</button>
+      </div>
+      <p id="unlockProfileName" class="hint"></p>
+      <label>
+        6-digit passcode
+        <input id="unlockPasscode" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" />
+      </label>
+      <p id="unlockError" class="error-text" role="alert"></p>
+      <menu class="dialog-actions">
+        <button id="unlockProfile" class="primary-btn" type="button">Unlock</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
